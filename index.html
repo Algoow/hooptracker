@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HoopTracker - Offline Pro Scout</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- OPTION 1: html-to-image CDN (Active) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js"></script>
+
+  <!-- LOCAL SCRIPT (Uncomment this line & comment out the CDN above when working fully offline) -->
+  <!-- <script src="html-to-image.min.js"></script> -->
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans pb-12">
+
+  <header class="bg-slate-800 border-b border-slate-700 p-4 sticky top-0 z-50 shadow-md">
+    <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-4">
+      <div class="flex items-center gap-2">
+        <i data-lucide="activity" class="text-orange-500 w-8 h-8"></i>
+        <h1 class="text-xl font-bold tracking-wider text-white">HoopTracker <span class="text-xs bg-orange-500 text-slate-900 px-2 py-0.5 rounded font-semibold ml-2">PRO SCOUT</span></h1>
+      </div>
+      
+      <div class="flex flex-wrap items-center gap-2">
+        
+        <button id="gameStatusBtn" onclick="toggleGameStatus()" class="bg-slate-900 hover:bg-slate-700 text-slate-300 text-xs font-bold px-3 py-2 rounded-lg transition flex items-center gap-2 border border-slate-600 mr-2" title="Click to change game status">
+          <div id="statusIndicator" class="w-2.5 h-2.5 rounded-full bg-slate-500"></div>
+          <span id="statusText" class="tracking-wider">PRE-GAME</span>
+        </button>
+
+        <button onclick="openNewGameModal()" class="bg-rose-900/40 hover:bg-rose-800 text-rose-300 text-xs font-semibold px-3 py-2 rounded-lg transition flex items-center gap-1.5 border border-rose-900/50">
+          <i data-lucide="folder-plus" class="w-4 h-4"></i> New Game
+        </button>
+
+        <button onclick="exportGameReport()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold px-3 py-2 rounded-lg transition flex items-center gap-1.5">
+          <i data-lucide="file-spread-sheet" class="w-4 h-4"></i> Export Game Report
+        </button>
+        <button onclick="exportAllToPNG()" class="bg-orange-500 hover:bg-orange-600 text-slate-950 font-bold text-xs px-4 py-2 rounded-lg transition shadow-lg shadow-orange-500/20 flex items-center gap-1.5">
+          <i data-lucide="images" class="w-4 h-4"></i> Export All PNGs
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto p-4 md:p-6 space-y-6">
+
+    <section class="bg-slate-950 border border-slate-800 rounded-2xl p-4 shadow-2xl flex flex-col md:flex-row justify-between items-stretch gap-4">
+      
+      <div class="flex-1 flex justify-between items-center bg-slate-900/50 p-4 rounded-xl border border-slate-800 relative">
+        <div class="text-center w-28">
+          <input type="text" id="inputHomeTeam" value="HOME" oninput="updateTeamNames()" class="bg-slate-800/50 hover:bg-slate-800 text-xs font-bold text-orange-500 uppercase tracking-widest text-center focus:outline-none w-full block mx-auto border border-transparent focus:border-orange-500 rounded px-1 py-0.5 transition" title="Edit Home Team Name">
+          <span id="homeScoreDisplay" class="text-5xl font-black text-white block">0</span>
+          <div class="text-[10px] text-rose-500 font-bold uppercase tracking-widest mt-1 bg-rose-950/30 border border-rose-900/50 rounded py-0.5">Fouls: <span id="homeFoulsDisplay">0</span></div>
+        </div>
+
+        <div class="text-center px-4 flex flex-col items-center">
+          <button onclick="nextQuarter()" id="quarterDisplay" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-600 px-3 py-1 rounded text-white font-bold mb-2 transition flex items-center gap-1 shadow" title="Advance Quarter & Reset Fouls">
+            Q1 <i data-lucide="arrow-right" class="w-3 h-3"></i>
+          </button>
+          <span class="text-[10px] text-slate-500 uppercase font-bold tracking-widest block mb-1">Score</span>
+          <span class="text-xl font-black text-slate-600">VS</span>
+        </div>
+
+        <div class="text-center w-28">
+          <input type="text" id="inputAwayTeam" value="AWAY" oninput="updateTeamNames()" class="bg-slate-800/50 hover:bg-slate-800 text-xs font-bold text-blue-500 uppercase tracking-widest text-center focus:outline-none w-full block mx-auto border border-transparent focus:border-blue-500 rounded px-1 py-0.5 transition" title="Edit Away Team Name">
+          <span id="awayScoreDisplay" class="text-5xl font-black text-white block">0</span>
+          <div class="text-[10px] text-rose-500 font-bold uppercase tracking-widest mt-1 bg-rose-950/30 border border-rose-900/50 rounded py-0.5">Fouls: <span id="awayFoulsDisplay">0</span></div>
+        </div>
+      </div>
+
+      <div class="w-full md:w-80 bg-gradient-to-br from-orange-500/10 to-orange-500/5 border border-orange-500/20 rounded-xl p-4 flex flex-col justify-center relative overflow-hidden group">
+        
+        <div class="absolute top-0 right-0 p-2 opacity-10"><i data-lucide="flame" class="w-16 h-16 text-orange-500"></i></div>
+        
+        <button onclick="toggleMVPView()" class="absolute top-3 right-3 bg-slate-900/60 hover:bg-orange-500 hover:text-slate-900 text-slate-400 p-1.5 rounded-md border border-slate-700 hover:border-orange-500 transition z-20 flex items-center gap-1" title="Switch MVP Category (Overall/Home/Away)">
+          <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
+          <span class="text-[9px] uppercase font-bold">Switch</span>
+        </button>
+
+        <span id="mvpViewLabel" class="text-[10px] font-bold text-orange-500 uppercase tracking-widest mb-1 relative z-10 flex items-center gap-1">
+          <i data-lucide="trending-up" class="w-3 h-3"></i> Overall MVP (EFF)
+        </span>
+        <div id="mvpContainer" class="relative z-10 pr-12">
+          <h3 id="mvpName" class="text-lg font-black text-white leading-tight">No Data</h3>
+          <p id="mvpStats" class="text-xs text-slate-400 mt-1">Log stats to calculate MVP</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+
+      <section class="xl:col-span-2 space-y-6">
+
+        <div class="bg-slate-800 border border-slate-700 rounded-xl p-5 shadow-lg">
+          <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-slate-200 flex items-center gap-2">
+              <i data-lucide="users" class="w-5 h-5 text-orange-400"></i> Active Lineups
+            </h2>
+            
+            <div class="flex items-center gap-3">
+              <div class="flex items-center bg-slate-900 rounded-lg p-1 border border-slate-700">
+                <button onclick="exportCurrentTeamRosterCSV()" class="px-2 py-1.5 text-xs font-semibold text-emerald-400 hover:bg-slate-800 rounded flex items-center gap-1 transition" title="Download active view team roster template">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i> Save Roster
+                </button>
+                
+                <label class="cursor-pointer px-2 py-1.5 text-xs font-semibold text-blue-400 hover:bg-slate-800 rounded flex items-center gap-1 transition border-l border-slate-700 ml-1 pl-2" title="Import Roster into Active Team">
+                  <i data-lucide="upload" class="w-3.5 h-3.5"></i> Load Roster
+                  <input type="file" id="csvFileInput" accept=".csv" class="hidden" onchange="importCSV(event)">
+                </label>
+                
+                <button onclick="openCSVHelp()" class="ml-1 px-1.5 py-1.5 text-slate-400 hover:text-white transition" title="How to format CSV">
+                  <i data-lucide="help-circle" class="w-4 h-4"></i>
+                </button>
+              </div>
+
+              <div class="flex bg-slate-900 rounded-lg p-1 border border-slate-700">
+                <button onclick="switchViewTeam('Home')" id="btnViewHome" class="px-4 py-1.5 rounded text-xs font-bold bg-slate-700 text-white transition">Home</button>
+                <button onclick="switchViewTeam('Away')" id="btnViewAway" class="px-4 py-1.5 rounded text-xs font-bold text-slate-400 hover:text-white transition">Away</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 md:grid-cols-5 gap-3" id="lineupContainer">
+            </div>
+          
+          <div class="mt-4 flex justify-end">
+            <button onclick="toggleAddPlayerModal()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold px-3 py-2 rounded-lg transition flex items-center gap-1">
+              <i data-lucide="user-plus" class="w-4 h-4"></i> Manage Roster
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-slate-800 border border-slate-700 rounded-xl p-5 shadow-lg relative overflow-hidden">
+          
+          <div id="noPlayerOverlay" class="absolute inset-0 bg-slate-900/80 backdrop-blur-sm z-20 flex flex-col items-center justify-center text-center p-6 transition-opacity">
+            <i data-lucide="pointer" class="w-10 h-10 text-orange-500 mb-3 animate-bounce"></i>
+            <h3 class="text-lg font-bold text-white mb-1">Select a Player</h3>
+            <p class="text-xs text-slate-300 max-w-sm">Tap on a player tile from the active lineup above to start tracking their statistics.</p>
+          </div>
+
+          <h2 class="text-lg font-semibold mb-4 text-orange-400 flex items-center justify-between relative z-10">
+            <span class="flex items-center gap-2"><i data-lucide="sliders" class="w-5 h-5"></i> Live Stat Tracker</span>
+            <span id="activePlayerBadge" class="text-xs bg-orange-500 text-slate-900 px-3 py-1 rounded-full font-bold shadow-lg shadow-orange-500/20">Active: None</span>
+          </h2>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 relative z-10">
+            
+            <div class="p-3.5 bg-slate-900 rounded-xl border border-slate-700/50 flex flex-col justify-between space-y-3">
+              <span class="text-xs text-orange-400 font-bold uppercase tracking-wider block border-b border-slate-800 pb-1.5">3-Pointers</span>
+              <div class="flex items-center justify-between gap-3">
+                <span class="text-xs text-slate-300 font-medium">Made:</span>
+                <div class="flex items-center gap-1.5 w-48">
+                  <button onclick="logStat('fg3m', -1); logStat('fg3a', -1)" class="bg-rose-950/60 border border-rose-900/50 hover:bg-rose-900 text-rose-300 font-bold px-3 py-1.5 rounded-lg text-xs transition">-</button>
+                  <button onclick="logStat('fg3m', 1); logStat('fg3a', 1)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold flex-1 py-1.5 rounded-lg text-xs transition shadow-sm">+1 Made</button>
+                </div>
+              </div>
+              <div class="flex items-center justify-between gap-3">
+                <span class="text-xs text-slate-300 font-medium">Attempt:</span>
+                <div class="flex items-center gap-1.5 w-48">
+                  <button onclick="logStat('fg3a', -1)" class="bg-rose-950/60 border border-rose-900/50 hover:bg-rose-900 text-rose-300 font-bold px-3 py-1.5 rounded-lg text-xs transition">-</button>
+                  <button onclick="logStat('fg3a', 1)" class="bg-slate-700 hover:bg-slate-600 text-white font-bold flex-1 py-1.5 rounded-lg text-xs transition shadow-sm">+1 Miss</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-3.5 bg-slate-900 rounded-xl border border-slate-700/50 flex flex-col justify-between space-y-3">
+              <span class="text-xs text-orange-400 font-bold uppercase tracking-wider block border-b border-slate-800 pb-1.5">2-Pointers</span>
+              <div class="flex items-center justify-between gap-3">
+                <span class="text-xs text-slate-300 font-medium">Made:</span>
+                <div class="flex items-center gap-1.5 w-48">
+                  <button onclick="logStat('fg2m', -1); logStat('fg2a', -1)" class="bg-rose-950/60 border border-rose-900/50 hover:bg-rose-900 text-rose-300 font-bold px-3 py-1.5 rounded-lg text-xs transition">-</button>
+                  <button onclick="logStat('fg2m', 1); logStat('fg2a', 1)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold flex-1 py-1.5 rounded-lg text-xs transition shadow-sm">+1 Made</button>
+                </div>
+              </div>
+              <div class="flex items-center justify-between gap-3">
+                <span class="text-xs text-slate-300 font-medium">Attempt:</span>
+                <div class="flex items-center gap-1.5 w-48">
+                  <button onclick="logStat('fg2a', -1)" class="bg-rose-950/60 border border-rose-900/50 hover:bg-rose-900 text-rose-300 font-bold px-3 py-1.5 rounded-lg text-xs transition">-</button>
+                  <button onclick="logStat('fg2a', 1)" class="bg-slate-700 hover:bg-slate-600 text-white font-bold flex-1 py-1.5 rounded-lg text-xs transition shadow-sm">+1 Miss</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-3.5 bg-slate-900 rounded-xl border border-slate-700/50 flex flex-col justify-between space-y-3">
+              <span class="text-xs text-orange-400 font-bold uppercase tracking-wider block border-b border-slate-800 pb-1.5">Free Throws</span>
+              <div class="flex items-center justify-between gap-3">
+                <span class="text-xs text-slate-300 font-medium">Made:</span>
+                <div class="flex items-center gap-1.5 w-48">
+                  <button onclick="logStat('ftm', -1); logStat('fta', -1)" class="bg-rose-950/60 border border-rose-900/50 hover:bg-rose-900 text-rose-300 font-bold px-3 py-1.5 rounded-lg text-xs transition">-</button>
+                  <button onclick="logStat('ftm', 1); logStat('fta', 1)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold flex-1 py-1.5 rounded-lg text-xs transition shadow-sm">+1 Made</button>
+                </div>
+              </div>
+              <div class="flex items-center justify-between gap-3">
+                <span class="text-xs text-slate-300 font-medium">Attempt:</span>
+                <div class="flex items-center gap-1.5 w-48">
+                  <button onclick="logStat('fta', -1)" class="bg-rose-950/60 border border-rose-900/50 hover:bg-rose-900 text-rose-300 font-bold px-3 py-1.5 rounded-lg text-xs transition">-</button>
+                  <button onclick="logStat('fta', 1)" class="bg-slate-700 hover:bg-slate-600 text-white font-bold flex-1 py-1.5 rounded-lg text-xs transition shadow-sm">+1 Miss</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-3.5 bg-slate-900 rounded-xl border border-slate-700/50 flex flex-col justify-between space-y-3">
+              <span class="text-xs text-orange-400 font-bold uppercase tracking-wider block border-b border-slate-800 pb-1.5">Playmaking & Defense</span>
+              
+              <div class="grid grid-cols-2 gap-2">
+                <div class="flex justify-between items-center bg-slate-800/80 p-1.5 px-2 rounded-lg border border-slate-700/40">
+                  <span class="text-[11px] font-bold text-slate-200">AST</span>
+                  <div class="flex gap-1">
+                    <button onclick="logStat('ast', -1)" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-2 py-0.5 rounded text-xs">-</button>
+                    <button onclick="logStat('ast', 1)" class="bg-blue-600 hover:bg-blue-500 text-white px-2.5 py-0.5 rounded text-xs font-bold">+</button>
+                  </div>
+                </div>
+                <div class="flex justify-between items-center bg-slate-800/80 p-1.5 px-2 rounded-lg border border-slate-700/40">
+                  <span class="text-[11px] font-bold text-slate-200">TOV</span>
+                  <div class="flex gap-1">
+                    <button onclick="logStat('tov', -1)" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-2 py-0.5 rounded text-xs">-</button>
+                    <button onclick="logStat('tov', 1)" class="bg-amber-600 hover:bg-amber-500 text-white px-2.5 py-0.5 rounded text-xs font-bold">+</button>
+                  </div>
+                </div>
+                <div class="flex justify-between items-center bg-slate-800/80 p-1.5 px-2 rounded-lg border border-slate-700/40">
+                  <span class="text-[11px] font-bold text-slate-200">OREB</span>
+                  <div class="flex gap-1">
+                    <button onclick="logStat('oreb', -1)" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-2 py-0.5 rounded text-xs">-</button>
+                    <button onclick="logStat('oreb', 1)" class="bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-0.5 rounded text-xs font-bold">+</button>
+                  </div>
+                </div>
+                <div class="flex justify-between items-center bg-slate-800/80 p-1.5 px-2 rounded-lg border border-slate-700/40">
+                  <span class="text-[11px] font-bold text-slate-200">DREB</span>
+                  <div class="flex gap-1">
+                    <button onclick="logStat('dreb', -1)" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-2 py-0.5 rounded text-xs">-</button>
+                    <button onclick="logStat('dreb', 1)" class="bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-0.5 rounded text-xs font-bold">+</button>
+                  </div>
+                </div>
+                <div class="flex justify-between items-center bg-slate-800/80 p-1.5 px-2 rounded-lg border border-slate-700/40">
+                  <span class="text-[11px] font-bold text-slate-200">STL</span>
+                  <div class="flex gap-1">
+                    <button onclick="logStat('stl', -1)" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-2 py-0.5 rounded text-xs">-</button>
+                    <button onclick="logStat('stl', 1)" class="bg-teal-600 hover:bg-teal-500 text-white px-2.5 py-0.5 rounded text-xs font-bold">+</button>
+                  </div>
+                </div>
+                <div class="flex justify-between items-center bg-slate-800/80 p-1.5 px-2 rounded-lg border border-slate-700/40">
+                  <span class="text-[11px] font-bold text-slate-200">BLK</span>
+                  <div class="flex gap-1">
+                    <button onclick="logStat('blk', -1)" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-2 py-0.5 rounded text-xs">-</button>
+                    <button onclick="logStat('blk', 1)" class="bg-teal-600 hover:bg-teal-500 text-white px-2.5 py-0.5 rounded text-xs font-bold">+</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex justify-between items-center bg-rose-950/40 border border-rose-900/50 p-1.5 px-2.5 rounded-lg mt-1">
+                <span class="text-[11px] font-bold text-rose-400 uppercase tracking-widest flex items-center gap-1.5">
+                  <span class="block w-2 h-2 rounded-full bg-rose-500 shadow-[0_0_5px_rgba(244,63,94,0.8)]"></span> Personal Foul
+                </span>
+                <div class="flex gap-1">
+                  <button onclick="logStat('pf', -1)" class="bg-rose-900/60 hover:bg-rose-800 text-rose-200 px-2.5 py-0.5 rounded text-xs font-bold">-</button>
+                  <button onclick="logStat('pf', 1)" class="bg-rose-600 hover:bg-rose-500 text-white px-4 py-0.5 rounded text-xs font-bold shadow-sm">+ Foul</button>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+
+          <div class="mt-4 border-t border-slate-700/60 pt-4 relative z-10">
+             <label class="text-xs text-slate-400 font-bold uppercase tracking-wider block mb-2">Scouting Notes for Active Player</label>
+             <textarea id="scoutingNotes" rows="2" oninput="updateActivePlayerNotes()" placeholder="Add player specific scouting takeaways..." class="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-sm focus:outline-none focus:border-orange-500 text-slate-200"></textarea>
+          </div>
+
+        </div>
+      </section>
+
+      <section class="space-y-4">
+        <div class="flex justify-between items-center">
+          <h2 class="text-sm font-semibold tracking-wider text-slate-400 uppercase">Export Output Preview</h2>
+          <span class="text-[10px] bg-emerald-950 text-emerald-400 border border-emerald-800 px-2 py-0.5 rounded font-mono">Transparent</span>
+        </div>
+
+        <!-- EXPORT CARD (STABILIZED LAYOUT FOR SVG RENDERING) -->
+         <div  id="exportCard">
+       <div class=" p-6 text-slate-100 "  style="background-color: transparent;">
+          
+          <div class="flex justify-between items-start border-b border-slate-700/60">
+            <div class="flex-1 pb-3">
+              <div class="flex items-center gap-2 mb-1.5">
+                <span id="cardTeamBadge" class="bg-orange-500 text-slate-950 font-black text-xs px-2 py-0.5 rounded uppercase leading-none inline-block">HOME</span>
+                <span id="cardGameInfo" class="text-[10px] text-slate-300 font-medium leading-none inline-block">vs AWAY</span>
+              </div>
+              <h2 id="cardPlayerName" class="text-2xl font-black text-white tracking-tight leading-snug mb-1 block">Player Name</h2>
+              <p id="cardPlayerDetails" class="text-xs text-orange-400 font-medium leading-none block">#00 | Pos</p>
+            </div>
+            
+            <div class="text-right flex flex-col items-end shrink-0">
+              <div class="bg-slate-900 border border-slate-700 px-3 py-1.5 rounded-xl text-center min-w-[60px] shadow-sm">
+                <span class="block text-[8px] uppercase text-slate-400 font-bold tracking-wider leading-tight">EFF</span>
+                <span id="cardEFF" class="block text-base font-black text-white leading-tight">0</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 py-6 border-b border-slate-700/60 relative z-10">
+            <div class="text-center">
+              <span class="text-4xl font-black text-white block leading-none" id="cardPTS">0</span>
+              <span class="text-[10px] uppercase font-bold tracking-wider text-orange-400 block mt-2 leading-none">
+                ● Points
+              </span>
+            </div>
+            <div class="text-center border-x border-slate-700/60">
+              <span class="text-4xl font-black text-white block leading-none" id="cardAST">0</span>
+              <span class="text-[10px] uppercase font-bold tracking-wider text-blue-400 block mt-2 leading-none">
+                ● Assists
+              </span>
+            </div>
+            <div class="text-center">
+              <span class="text-4xl font-black text-white block leading-none" id="cardREB">0</span>
+              <span class="text-[10px] uppercase font-bold tracking-wider text-indigo-400 block mt-2 leading-none">
+                ● Rebounds
+              </span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-x-5 gap-y-3 py-4 text-xs relative z-10 inline-block">
+            
+            <div class="flex justify-between items-center border-b border-slate-700/40 pb-1.5">
+              <span class="text-slate-300 font-small leading-none">● FG Made/Att</span>
+              <span class="font-bold text-white leading-none font-small" id="cardFGM_A">0-0 (0%)</span>
+            </div>
+
+            <div class="flex justify-between items-center border-b border-slate-700/40 pb-1.5">
+              <span class="text-slate-300 font-small leading-none">● 3PT Made/Att</span>
+              <span class="font-bold text-white  leading-none font-small" id="card3PM_A">0-0 (0%)</span>
+            </div>
+
+            <div class="flex justify-between items-center border-b border-slate-700/40 pb-1.5">
+              <span class="text-slate-300 font-small leading-none">● FT Made/Att</span>
+              <span class="font-bold text-white  leading-none font-small" id="cardFTM_A">0-0 (0%)</span>
+            </div>
+
+            <div class="flex justify-between items-center border-b border-slate-700/40 pb-1.5">
+              <span class="text-slate-300 font-small leading-none">● True Shooting %</span>
+              <span class="font-bold text-amber-300 leading-none font-small" id="cardTS">0.0%</span>
+            </div>
+
+            <div class="flex justify-between items-center border-b border-slate-700/40 pb-1.5">
+              <span class="text-slate-300 font-small leading-none">● Steals / Blocks</span>
+              <span class="font-bold text-white  leading-none font-small" id="cardSTL_BLK">0 / 0</span>
+            </div>
+
+            <div class="flex justify-between items-center border-b border-slate-700/40 pb-1.5">
+              <span class="text-slate-300 font-small leading-none">● Fouls / TOV</span>
+              <span class="font-bold text-white leading-none font-small" id="cardPF_TOV">0 / 0</span>
+            </div>
+
+          </div>
+
+          <div class="mt-2 bg-slate-900/80 border border-slate-700/50 rounded-xl p-5 relative z-10">
+            <span class="text-[10px] font-bold text-orange-400 uppercase tracking-wider block mb-1 leading-none">Scout Assessment</span>
+            <p id="cardNotes" class="text-[11px] text-slate-200 leading-normal italic block">No assessment logged.</p>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-700/60 flex justify-between items-center text-[9px] text-slate-500">
+            <span class="font-small text-slate-400  leading-none">HoopTracker Scouting</span>
+            <span id="cardDate" class="leading-none"></span>
+          </div>
+        </div>
+        </div>
+        <button onclick="exportSinglePNG()" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs py-2 rounded-lg transition flex justify-center items-center gap-1.5 shadow">
+          <i data-lucide="download" class="w-4 h-4"></i> Export Player Stats (PNG)
+        </button>
+      </section>
+    </div>
+  </main>
+
+  <div id="newGameModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 max-w-md w-full space-y-4 shadow-2xl relative">
+      <div class="flex items-center gap-3 border-b border-slate-700 pb-4">
+        <div class="p-2 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-400">
+          <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-white">Start a New Game?</h3>
+          <p id="newGameModalSubtitle" class="text-xs text-slate-400">This action will reset the scoreboard and rosters.</p>
+        </div>
+      </div>
+      
+      <p class="text-xs text-slate-300">Before clearing the data for your next matchup, would you like to download backups?</p>
+      
+      <div class="grid grid-cols-1 gap-2 pt-2">
+        <button onclick="modalExportGameReport()" class="w-full bg-slate-900 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold py-2.5 px-4 rounded-xl transition flex items-center justify-center gap-2">
+          <i data-lucide="file-spread-sheet" class="w-4 h-4 text-emerald-400"></i> Save Game Report (CSV)
+        </button>
+        <button onclick="exportTeamRosterCSV('Home')" class="w-full bg-slate-900 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold py-2.5 px-4 rounded-xl transition flex items-center justify-center gap-2">
+          <i data-lucide="download" class="w-4 h-4 text-orange-400"></i> Save Home Roster (<span id="modalHomeName">HOME</span>)
+        </button>
+        <button onclick="exportTeamRosterCSV('Away')" class="w-full bg-slate-900 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold py-2.5 px-4 rounded-xl transition flex items-center justify-center gap-2">
+          <i data-lucide="download" class="w-4 h-4 text-blue-400"></i> Save Away Roster (<span id="modalAwayName">AWAY</span>)
+        </button>
+      </div>
+
+      <div class="flex gap-3 pt-4 border-t border-slate-700">
+        <button onclick="closeNewGameModal()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold py-2.5 rounded-xl transition">Cancel</button>
+        <button onclick="executeNewGame()" class="flex-1 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold py-2.5 rounded-xl transition shadow-lg shadow-rose-600/20">Proceed & Clear</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="csvHelpModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-slate-800 border border-slate-700 rounded-xl p-6 max-w-2xl w-full space-y-4 shadow-2xl relative">
+      <div class="flex justify-between items-center mb-2">
+        <h3 class="text-lg font-bold text-white flex items-center gap-2"><i data-lucide="file-text" class="text-orange-500 w-5 h-5"></i> CSV Import Format</h3>
+        <button onclick="closeCSVHelp()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-sm text-slate-300">To properly import a roster, your CSV file must include the exact columns below in row 1. (Team column is optional now)</p>
+      
+      <div class="bg-slate-900 border border-slate-700 p-3 rounded-lg overflow-x-auto whitespace-nowrap">
+        <code class="text-xs text-orange-400 font-mono">
+          ID,Name,Jersey,Position,2PM,2PA,3PM,3PA,FTM,FTA,OREB,DREB,AST,STL,BLK,TOV,PF,EFF,Notes
+        </code>
+      </div>
+      
+      <div class="text-xs text-slate-400 space-y-2 mt-4">
+        <p><strong>Example Row:</strong> <code class="text-slate-200">1,LeBron James,#23,Forward,0,0,0,0,0,0,0,0,0,0,0,0,0,0,""</code></p>
+      </div>
+      
+      <button onclick="closeCSVHelp()" class="w-full mt-2 py-2 bg-slate-700 hover:bg-slate-600 text-white text-sm font-bold rounded-lg transition">Close</button>
+    </div>
+  </div>
+  
+  <div id="addPlayerModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-slate-800 border border-slate-700 rounded-xl p-6 max-w-md w-full space-y-4 shadow-2xl">
+      <div class="flex justify-between items-center mb-2">
+        <h3 class="text-lg font-bold text-white">Add to Roster</h3>
+        <button onclick="toggleAddPlayerModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Player Name</label>
+        <input type="text" id="newPlayerName" placeholder="e.g. LeBron James" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sm focus:border-orange-500 outline-none text-white">
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Jersey #</label>
+          <input type="text" id="newPlayerJersey" placeholder="#23" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sm focus:border-orange-500 outline-none text-white">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Position</label>
+          <select id="newPlayerPos" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sm text-white focus:border-orange-500 outline-none">
+            <option value="PG/Point Guard">PG / Point Guard</option>
+            <option value="SG/Shooting Guard">SG / Shooting Guard</option>
+            <option value="SF/Small Forward">SF / Small Forward</option>
+            <option value="PF/Power Forward">PF / Power Forward</option>
+            <option value="C/Center">C / Center</option>
+            <option value="Slasher">Slasher</option>
+            <option value="3-and-D Wing">3-and-D Wing</option>
+            <option value="Point Center">Point Center</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Team Assignment</label>
+        <input type="hidden" id="newPlayerTeam" value="Home">
+        <div class="flex bg-slate-900 rounded-lg p-1 border border-slate-700">
+          <button type="button" onclick="setModalTeamAssignment('Home')" id="btnModalTeamHome" class="flex-1 py-2 rounded text-xs font-bold bg-slate-700 text-white transition">Home</button>
+          <button type="button" onclick="setModalTeamAssignment('Away')" id="btnModalTeamAway" class="flex-1 py-2 rounded text-xs font-bold text-slate-400 hover:text-white transition">Away</button>
+        </div>
+      </div>
+
+      <div class="pt-4">
+        <button onclick="addNewPlayer()" class="w-full py-2.5 bg-orange-500 hover:bg-orange-600 text-slate-950 text-sm font-bold rounded-lg transition">Add Player</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="subModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-slate-800 border border-slate-700 rounded-xl p-6 max-w-lg w-full space-y-4 shadow-2xl">
+      <div class="flex justify-between items-center mb-2">
+        <h3 class="text-lg font-bold text-white">Substitute Player</h3>
+        <button onclick="closeSubModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-slate-400 mb-4">Select a player from the bench to sub into the active lineup.</p>
+      <div id="benchList" class="space-y-2 max-h-64 overflow-y-auto pr-2"></div>
+    </div>
+  </div>
+
+  <script>
+    lucide.createIcons();
+
+    // -----------------------------------------------------
+    // STATE VARIABLES
+    // -----------------------------------------------------
+    let players = []; 
+    let teams = { home: "HOME", away: "AWAY" }; 
+    let activeLineups = { Home: [null, null, null, null, null], Away: [null, null, null, null, null] };
+    
+    let viewTeam = 'Home'; 
+    let activePlayerId = null; 
+    let subSlotIndexTarget = null; 
+    let currentMVPViewIndex = 0; 
+    
+    // Game Flow State
+    let gameState = 'pre-game'; 
+    let currentQuarter = 1;
+    let teamFouls = { Home: 0, Away: 0 };
+
+
+    // -----------------------------------------------------
+    // BROWSER SAFETY: Prevent accidental refresh during active game
+    // -----------------------------------------------------
+    window.addEventListener('beforeunload', function (e) {
+      if (gameState === 'ongoing') {
+        e.preventDefault();
+        e.returnValue = 'A game is currently ongoing. If you leave, all data will be lost!';
+      }
+    });
+
+    // -----------------------------------------------------
+    // GAME STATUS & FLOW MANAGEMENT
+    // -----------------------------------------------------
+    function toggleGameStatus() {
+      const btn = document.getElementById('gameStatusBtn');
+      const indicator = document.getElementById('statusIndicator');
+      const text = document.getElementById('statusText');
+
+      if (gameState === 'pre-game') {
+        gameState = 'ongoing';
+        text.innerText = 'ONGOING';
+        indicator.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.8)]';
+        btn.className = 'bg-slate-900 border border-emerald-900/50 hover:bg-slate-800 text-emerald-400 text-xs font-bold px-3 py-2 rounded-lg transition flex items-center gap-2 mr-2';
+      } 
+      else if (gameState === 'ongoing') {
+        if(confirm("Are you sure you want to mark this game as ENDED?")) {
+          gameState = 'ended';
+          text.innerText = 'ENDED';
+          indicator.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.8)]';
+          btn.className = 'bg-slate-900 border border-rose-900/50 hover:bg-slate-800 text-rose-400 text-xs font-bold px-3 py-2 rounded-lg transition flex items-center gap-2 mr-2';
+        }
+      } 
+      else if (gameState === 'ended') {
+        gameState = 'pre-game';
+        text.innerText = 'PRE-GAME';
+        indicator.className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
+        btn.className = 'bg-slate-900 border border-slate-600 hover:bg-slate-700 text-slate-300 text-xs font-bold px-3 py-2 rounded-lg transition flex items-center gap-2 mr-2';
+      }
+    }
+
+    function openNewGameModal() {
+      const modal = document.getElementById('newGameModal');
+      const subtitle = document.getElementById('newGameModalSubtitle');
+      
+      document.getElementById('modalHomeName').innerText = teams.home;
+      document.getElementById('modalAwayName').innerText = teams.away;
+
+      if (gameState === 'ongoing') {
+        subtitle.innerText = "⚠️ Warning: Game status is currently marked as ONGOING!";
+      } else {
+        subtitle.innerText = "This action will reset the scoreboard and rosters.";
+      }
+      
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeNewGameModal() {
+      const modal = document.getElementById('newGameModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function modalExportGameReport() {
+      exportGameReport();
+    }
+
+    function executeNewGame() {
+      closeNewGameModal();
+      
+      players = [];
+      activeLineups = { Home: [null,null,null,null,null], Away: [null,null,null,null,null] };
+      activePlayerId = null;
+      currentQuarter = 1;
+      teamFouls = { Home: 0, Away: 0 };
+      
+      gameState = 'ended'; 
+      toggleGameStatus();
+      
+      document.getElementById('quarterDisplay').innerHTML = `Q1 <i data-lucide="arrow-right" class="w-3 h-3"></i>`;
+      
+      renderActiveLineup();
+      updateDashboard();
+      lucide.createIcons();
+    }
+
+    function nextQuarter() {
+      if (currentQuarter >= 4) {
+        if (!confirm("Advance to Overtime? This will reset the team fouls for the period.")) return;
+        currentQuarter++;
+      } else {
+        currentQuarter++;
+      }
+      
+      teamFouls = { Home: 0, Away: 0 };
+      
+      const qStr = currentQuarter <= 4 ? 'Q' + currentQuarter : 'OT' + (currentQuarter - 4);
+      document.getElementById('quarterDisplay').innerHTML = `${qStr} <i data-lucide="arrow-right" class="w-3 h-3"></i>`;
+      
+      updateDashboard();
+      lucide.createIcons();
+    }
+
+
+    // -----------------------------------------------------
+    // UI UPDATES & DOM MANIPULATION
+    // -----------------------------------------------------
+
+    function updateTeamNames() {
+      teams.home = document.getElementById('inputHomeTeam').value || 'HOME';
+      teams.away = document.getElementById('inputAwayTeam').value || 'AWAY';
+      updateDashboard();
+    }
+
+    function switchViewTeam(team) {
+      viewTeam = team;
+      document.getElementById('btnViewHome').className = `px-4 py-1.5 rounded text-xs font-bold transition ${viewTeam === 'Home' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'}`;
+      document.getElementById('btnViewAway').className = `px-4 py-1.5 rounded text-xs font-bold transition ${viewTeam === 'Away' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'}`;
+      
+      if (activePlayerId) {
+        const p = players.find(x => x.id === activePlayerId);
+        if (p && p.team !== viewTeam) selectPlayer(null);
+      }
+      renderActiveLineup();
+    }
+
+    function renderActiveLineup() {
+      const container = document.getElementById('lineupContainer');
+      container.innerHTML = '';
+      const lineup = activeLineups[viewTeam];
+
+      lineup.forEach((playerId, index) => {
+        const player = playerId ? players.find(p => p.id === playerId) : null;
+        const tile = document.createElement('div');
+        const isSelected = playerId === activePlayerId && playerId !== null;
+        
+        tile.className = `relative rounded-xl border flex flex-col p-3 cursor-pointer transition ${
+          !player ? 'border-slate-700 border-dashed bg-slate-900/50 hover:bg-slate-800' : 
+          isSelected ? 'border-orange-500 bg-orange-500/10 shadow-md shadow-orange-500/10' : 'border-slate-700 bg-slate-800 hover:border-slate-500'
+        }`;
+        
+        if (player) {
+          tile.onclick = (e) => { if (!e.target.closest('button')) selectPlayer(player.id); };
+          tile.innerHTML = `
+            <div class="flex justify-between items-start mb-2">
+              <span class="text-[10px] font-black text-slate-400">${player.jersey}</span>
+              <button onclick="openSubModal(${index})" class="text-slate-400 hover:text-white bg-slate-900 p-1 rounded border border-slate-700 transition" title="Substitute">
+                <i data-lucide="arrow-left-right" class="w-3 h-3"></i>
+              </button>
+            </div>
+            <div class="font-bold text-sm leading-tight text-white line-clamp-2">${player.name}</div>
+            <div class="flex justify-between items-center mt-1">
+              <div class="text-[10px] text-slate-400 uppercase">${player.position.slice(0,3)}</div>
+              ${player.stats.pf > 0 ? `<div class="text-[9px] font-bold text-rose-500 bg-rose-950/50 px-1 rounded border border-rose-900/50">${player.stats.pf} PF</div>` : ''}
+            </div>
+          `;
+        } else {
+          tile.onclick = () => openSubModal(index);
+          tile.innerHTML = `
+            <div class="flex-1 flex flex-col items-center justify-center text-slate-500">
+              <i data-lucide="plus" class="w-5 h-5 mb-1"></i>
+              <span class="text-[10px] uppercase font-bold text-center">Empty Slot</span>
+            </div>
+          `;
+        }
+        container.appendChild(tile);
+      });
+      lucide.createIcons();
+    }
+    function openAddPlayerModalForTeam(team) {
+      setModalTeamAssignment(team);
+      toggleAddPlayerModal();
+    }
+   function openSubModal(slotIndex) {
+      subSlotIndexTarget = slotIndex;
+      const modal = document.getElementById('subModal');
+      const list = document.getElementById('benchList');
+      list.innerHTML = '';
+      
+      const currentLineup = activeLineups[viewTeam];
+      const benchPlayers = players.filter(p => p.team === viewTeam && !currentLineup.includes(p.id));
+
+      if (benchPlayers.length === 0) {
+        list.innerHTML = `<div class="text-center p-4 text-xs text-slate-500">No bench players available. Add players to the roster first.</div>`;
+      } else {
+        benchPlayers.forEach(p => {
+          const item = document.createElement('div');
+          item.className = 'flex justify-between items-center p-3 rounded-lg bg-slate-900 border border-slate-700 hover:border-slate-500 transition cursor-pointer';
+          item.onclick = () => confirmSub(p.id);
+          
+          const foulBadge = p.stats.pf > 0 
+            ? `<span class="text-[10px] font-bold text-rose-400 bg-rose-950/60 border border-rose-900/60 px-2 py-0.5 rounded">${p.stats.pf} PF</span>`
+            : `<span class="text-[10px] font-medium text-slate-500 bg-slate-800 px-2 py-0.5 rounded border border-slate-700/50">0 PF</span>`;
+
+          item.innerHTML = `
+            <div class="flex items-center gap-3">
+              <div>
+                <span class="text-white font-bold text-sm">${p.name}</span>
+                <span class="text-xs text-slate-400 ml-2">${p.jersey} | ${p.position}</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-3">
+              ${foulBadge}
+              <i data-lucide="arrow-right-circle" class="w-4 h-4 text-orange-500"></i>
+            </div>
+          `;
+          list.appendChild(item);
+        });
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeSubModal() {
+      document.getElementById('subModal').classList.add('hidden');
+      document.getElementById('subModal').classList.remove('flex');
+    }
+
+    function confirmSub(playerId) {
+      const oldPlayerId = activeLineups[viewTeam][subSlotIndexTarget];
+      activeLineups[viewTeam][subSlotIndexTarget] = playerId;
+      
+      if (oldPlayerId === activePlayerId) selectPlayer(playerId);
+      
+      closeSubModal();
+      renderActiveLineup();
+    }
+
+    function selectPlayer(id) {
+      activePlayerId = id;
+      const player = getActivePlayer();
+      const overlay = document.getElementById('noPlayerOverlay');
+      
+      if (player) {
+        overlay.classList.add('opacity-0', 'pointer-events-none');
+        document.getElementById('scoutingNotes').value = player.notes || '';
+      } else {
+        overlay.classList.remove('opacity-0', 'pointer-events-none');
+      }
+      
+      renderActiveLineup();
+      updateDashboard();
+    }
+
+    function getActivePlayer() { return players.find(p => p.id === activePlayerId); }
+
+
+    // -----------------------------------------------------
+    // STATISTICAL ENGINE
+    // -----------------------------------------------------
+
+    function logStat(key, val) {
+      const player = getActivePlayer();
+      if (!player) return;
+      
+      player.stats[key] = Math.max(0, (player.stats[key] || 0) + val);
+      
+      if (key === 'fg3m' && val < 0 && player.stats.fg3a < player.stats.fg3m) player.stats.fg3a = player.stats.fg3m;
+      if (key === 'fg2m' && val < 0 && player.stats.fg2a < player.stats.fg2m) player.stats.fg2a = player.stats.fg2m;
+      if (key === 'ftm' && val < 0 && player.stats.fta < player.stats.ftm) player.stats.fta = player.stats.ftm;
+
+      if (key === 'pf') {
+        teamFouls[player.team] = Math.max(0, teamFouls[player.team] + val);
+      }
+
+      updateDashboard();
+      if (key === 'pf') renderActiveLineup(); 
+    }
+
+    function updateActivePlayerNotes() {
+      const player = getActivePlayer();
+      if (player) {
+        player.notes = document.getElementById('scoutingNotes').value;
+        updateDashboard();
+      }
+    }
+
+    function calcEFF(s) {
+      const pts = (s.fg2m * 2) + (s.fg3m * 3) + s.ftm;
+      const reb = s.oreb + s.dreb;
+      const fgMiss = (s.fg2a + s.fg3a) - (s.fg2m + s.fg3m);
+      const ftMiss = s.fta - s.ftm;
+      return (pts + reb + s.ast + s.stl + s.blk) - (fgMiss + ftMiss + s.tov);
+    }
+
+    function calculateScores() {
+      let home = 0, away = 0;
+      players.forEach(p => {
+        const pts = (p.stats.fg2m * 2) + (p.stats.fg3m * 3) + p.stats.ftm;
+        if (p.team === 'Home') home += pts;
+        else away += pts;
+      });
+      return { home, away };
+    }
+
+    function toggleMVPView() {
+      currentMVPViewIndex = (currentMVPViewIndex + 1) % 3;
+      updateMVP();
+    }
+
+    function updateMVP() {
+      const viewLabels = ["Overall MVP", "Home MVP", "Away MVP"];
+      document.getElementById('mvpViewLabel').innerHTML = `<i data-lucide="trending-up" class="w-3 h-3"></i> ${viewLabels[currentMVPViewIndex]} (EFF)`;
+      lucide.createIcons();
+      
+      let candidatePlayers = players;
+      if (currentMVPViewIndex === 1) candidatePlayers = players.filter(p => p.team === 'Home');
+      if (currentMVPViewIndex === 2) candidatePlayers = players.filter(p => p.team === 'Away');
+
+      let bestPlayer = null;
+      let highestEff = -999;
+      
+      candidatePlayers.forEach(p => {
+        const eff = calcEFF(p.stats);
+        if (eff > highestEff) { highestEff = eff; bestPlayer = p; }
+      });
+
+      const mvpContainer = document.getElementById('mvpName');
+      const mvpStats = document.getElementById('mvpStats');
+      
+      if (bestPlayer && highestEff > 0) {
+        const s = bestPlayer.stats;
+        const pts = (s.fg2m * 2) + (s.fg3m * 3) + s.ftm;
+        const teamStr = bestPlayer.team === 'Home' ? teams.home : teams.away;
+        
+        mvpContainer.innerText = bestPlayer.name;
+        mvpStats.innerHTML = `<span class="text-white font-bold">${pts}</span> PTS | <span class="text-white font-bold">${s.oreb+s.dreb}</span> REB | <span class="text-white font-bold">${s.ast}</span> AST <span class="ml-2 px-1.5 py-0.5 bg-slate-800 rounded text-[9px] uppercase border border-slate-700">${teamStr}</span>`;
+      } else {
+        mvpContainer.innerText = "No Data";
+        mvpStats.innerText = "Log stats to calculate MVP";
+      }
+    }
+
+    function updateDashboard() {
+      const scores = calculateScores();
+      document.getElementById('homeScoreDisplay').innerText = scores.home;
+      document.getElementById('awayScoreDisplay').innerText = scores.away;
+      
+      document.getElementById('homeFoulsDisplay').innerText = teamFouls.Home;
+      document.getElementById('awayFoulsDisplay').innerText = teamFouls.Away;
+
+      updateMVP();
+
+      const player = getActivePlayer();
+      if (!player) {
+        document.getElementById('activePlayerBadge').innerText = `Active: None`;
+        return;
+      }
+
+      document.getElementById('activePlayerBadge').innerText = `Active: ${player.name} (${player.team})`;
+      const s = player.stats;
+      const fgm = s.fg2m + s.fg3m;
+      const fga = s.fg2a + s.fg3a;
+      const pts = (s.fg2m * 2) + (s.fg3m * 3) + s.ftm;
+      const reb = s.oreb + s.dreb;
+      const eff = calcEFF(s);
+
+      const fgPct = fga > 0 ? ((fgm / fga) * 100).toFixed(1) : "0.0";
+      const fg3Pct = s.fg3a > 0 ? ((s.fg3m / s.fg3a) * 100).toFixed(1) : "0.0";
+      const ftPct = s.fta > 0 ? ((s.ftm / s.fta) * 100).toFixed(1) : "0.0";
+      const tsDenominator = 2 * (fga + 0.44 * s.fta);
+      const tsPct = tsDenominator > 0 ? ((pts / tsDenominator) * 100).toFixed(1) : "0.0";
+
+      const currentTeamName = player.team === 'Home' ? teams.home : teams.away;
+      const opponentTeamName = player.team === 'Home' ? teams.away : teams.home;
+
+      document.getElementById('cardTeamBadge').innerText = currentTeamName;
+      document.getElementById('cardGameInfo').innerText = `vs ${opponentTeamName}`;
+      document.getElementById('cardPlayerName').innerText = player.name;
+      document.getElementById('cardPlayerDetails').innerText = `${player.jersey} | ${player.position}`;
+      document.getElementById('cardNotes').innerText = player.notes || 'No assessment logged.';
+      document.getElementById('cardEFF').innerText = eff;
+      document.getElementById('cardPTS').innerText = pts;
+      document.getElementById('cardAST').innerText = s.ast;
+      document.getElementById('cardREB').innerText = reb;
+      document.getElementById('cardFGM_A').innerText = `${fgm}-${fga} (${fgPct}%)`;
+      document.getElementById('card3PM_A').innerText = `${s.fg3m}-${s.fg3a} (${fg3Pct}%)`;
+      document.getElementById('cardFTM_A').innerText = `${s.ftm}-${s.fta} (${ftPct}%)`;
+      document.getElementById('cardTS').innerText = `${tsPct}%`;
+      document.getElementById('cardSTL_BLK').innerText = `${s.stl} / ${s.blk}`;
+      document.getElementById('cardPF_TOV').innerText = `${s.pf || 0} / ${s.tov}`;
+    }
+
+
+    // -----------------------------------------------------
+    // MANAGE ROSTER
+    // -----------------------------------------------------
+    function setModalTeamAssignment(team) {
+      document.getElementById('newPlayerTeam').value = team;
+      document.getElementById('btnModalTeamHome').className = `flex-1 py-2 rounded text-xs font-bold transition ${team === 'Home' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'}`;
+      document.getElementById('btnModalTeamAway').className = `flex-1 py-2 rounded text-xs font-bold transition ${team === 'Away' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'}`;
+    }
+
+    function toggleAddPlayerModal() {
+      const modal = document.getElementById('addPlayerModal');
+      modal.classList.toggle('hidden');
+      modal.classList.toggle('flex');
+    }
+
+    function addNewPlayer() {
+      const name = document.getElementById('newPlayerName').value.trim();
+      if (!name) return;
+      const team = document.getElementById('newPlayerTeam').value;
+      const newP = {
+        id: String(Date.now()),
+        name: name,
+        jersey: document.getElementById('newPlayerJersey').value || '#0',
+        position: document.getElementById('newPlayerPos').value || 'Guard',
+        team: team,
+        notes: '',
+        stats: { fg2m: 0, fg2a: 0, fg3m: 0, fg3a: 0, ftm: 0, fta: 0, oreb: 0, dreb: 0, ast: 0, stl: 0, blk: 0, tov: 0, pf: 0 }
+      };
+
+      players.push(newP);
+      const emptySlotIndex = activeLineups[team].findIndex(id => id === null);
+      if (emptySlotIndex !== -1) activeLineups[team][emptySlotIndex] = newP.id;
+
+      document.getElementById('newPlayerName').value = '';
+      toggleAddPlayerModal();
+      switchViewTeam(team);
+    }
+
+
+    // -----------------------------------------------------
+    // FILE I/O (CSV HANDLING)
+    // -----------------------------------------------------
+    
+    function openCSVHelp() {
+      const modal = document.getElementById('csvHelpModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    
+    function closeCSVHelp() {
+      const modal = document.getElementById('csvHelpModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function exportGameReport() {
+      let csv = "ID,Name,Jersey,Position,Team,2PM,2PA,3PM,3PA,FTM,FTA,OREB,DREB,AST,STL,BLK,TOV,PF,EFF,Notes\n";
+      players.forEach(p => {
+        const s = p.stats;
+        const actualTeamName = p.team === 'Home' ? teams.home : teams.away;
+        csv += `"${p.id}","${p.name}","${p.jersey}","${p.position}","${actualTeamName}",${s.fg2m},${s.fg2a},${s.fg3m},${s.fg3a},${s.ftm},${s.fta},${s.oreb},${s.dreb},${s.ast},${s.stl},${s.blk},${s.tov},${s.pf},${calcEFF(s)},"${p.notes || ''}"\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `hooptracker_game_report_${new Date().toISOString().slice(0,10)}.csv`;
+      link.click();
+    }
+
+    function getFormattedDateString() {
+      const now = new Date();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      return `${month}-${day}`;
+    }
+
+    function exportTeamRosterCSV(teamSide) {
+      const targetTeamName = teamSide === 'Home' ? teams.home : teams.away;
+      const teamPlayers = players.filter(p => p.team === teamSide);
+
+      let csv = "ID,Name,Jersey,Position,2PM,2PA,3PM,3PA,FTM,FTA,OREB,DREB,AST,STL,BLK,TOV,PF,EFF,Notes\n";
+      teamPlayers.forEach(p => {
+        csv += `"${p.id}","${p.name}","${p.jersey}","${p.position}",0,0,0,0,0,0,0,0,0,0,0,0,0,0,""\n`;
+      });
+
+      const dateStr = getFormattedDateString();
+      const sanitizedTeamName = targetTeamName.toLowerCase().replace(/[^a-z0-9]/g, '_');
+      
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `hoopstracker_${sanitizedTeamName}-${dateStr}.csv`;
+      link.click();
+    }
+
+    function exportCurrentTeamRosterCSV() {
+      exportTeamRosterCSV(viewTeam);
+    }
+
+    function importCSV(event) {
+      const fileInput = event.target;
+      const file = fileInput.files[0];
+      if (!file) return;
+      
+      const reader = new FileReader();
+      
+      reader.onload = function(e) {
+        const lines = e.target.result.split('\n').map(l => l.trim()).filter(l => l);
+        if (lines.length <= 1) {
+          fileInput.value = ''; 
+          return;
+        }
+
+        const targetTeamTab = viewTeam; 
+
+        players = players.filter(p => p.team !== targetTeamTab);
+        activeLineups[targetTeamTab] = [null, null, null, null, null];
+
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, ''));
+          if (cols.length >= 4) {
+            const newP = {
+              id: cols[0] && cols[0].length > 1 ? cols[0] : String(Date.now() + i),
+              name: cols[1] || 'Player',
+              jersey: cols[2] || '#0',
+              position: cols[3] || 'Guard',
+              team: targetTeamTab,
+              stats: {
+                fg2m: parseInt(cols[5]) || 0, fg2a: parseInt(cols[6]) || 0,
+                fg3m: parseInt(cols[7]) || 0, fg3a: parseInt(cols[8]) || 0,
+                ftm: parseInt(cols[9]) || 0, fta: parseInt(cols[10]) || 0,
+                oreb: parseInt(cols[11]) || 0, dreb: parseInt(cols[12]) || 0,
+                ast: parseInt(cols[13]) || 0, stl: parseInt(cols[14]) || 0,
+                blk: parseInt(cols[15]) || 0, tov: parseInt(cols[16]) || 0,
+                pf: parseInt(cols[17]) || 0 
+              },
+              notes: cols[19] || cols[18] || '' 
+            };
+            players.push(newP);
+            
+            const emptyIdx = activeLineups[targetTeamTab].indexOf(null);
+            if (emptyIdx !== -1) activeLineups[targetTeamTab][emptyIdx] = newP.id;
+          }
+        }
+        
+        switchViewTeam(targetTeamTab);
+        selectPlayer(null);
+        updateDashboard();
+        
+        fileInput.value = '';
+      };
+      
+      reader.readAsText(file);
+    }
+
+
+    // -----------------------------------------------------
+    // PNG IMAGE EXPORT (HTML-TO-IMAGE ENGINE)
+    // -----------------------------------------------------
+
+    function exportSinglePNG() {
+      if(!activePlayerId) { alert("Please select a player from the lineup first."); return; }
+      triggerCanvasDownload(getActivePlayer());
+    }
+
+    async function exportAllToPNG() {
+      if (players.length === 0) { alert("No players to export."); return; }
+      if (!confirm(`Generate and download ${players.length} PNG files? Depending on browser settings, it may ask for multiple download permissions.`)) return;
+      
+      const originalActiveId = activePlayerId;
+      for (const player of players) {
+        activePlayerId = player.id;
+        updateDashboard();
+        await new Promise(r => setTimeout(r, 200)); 
+        await triggerCanvasDownload(player);
+        await new Promise(r => setTimeout(r, 400)); 
+      }
+      
+      activePlayerId = originalActiveId;
+      updateDashboard();
+      alert("Batch export complete!");
+    }
+
+    function triggerCanvasDownload(player) {
+  return new Promise((resolve, reject) => {
+    const cardElement = document.getElementById('exportCard');
+
+    // Fixed output dimensions in pixels
+    const TARGET_WIDTH = 800;
+    const TARGET_HEIGHT = 1000;
+    
+    htmlToImage.toPng(cardElement, { 
+      backgroundColor: null,            // Ensures transparent background
+      canvasWidth: TARGET_WIDTH,        // Forces constant width
+      canvasHeight: TARGET_HEIGHT,      // Forces constant height
+      pixelRatio: 1,                    // Prevents high-DPI scaling variations
+      cacheBust: true,
+      style: {
+        width: `${TARGET_WIDTH}px`,     // Keeps content aspect ratio consistent
+        height: `${TARGET_HEIGHT}px`,
+       
+      }
+    })
+    .then((dataUrl) => {
+      const link = document.createElement('a');
+      const cleanName = player.name.toLowerCase().replace(/[^a-z0-9]/g, '_');
+      link.download = `scout_${cleanName}_eff${calcEFF(player.stats)}.png`;
+      link.href = dataUrl;
+      link.click();
+      resolve();
+    })
+    .catch((error) => {
+      console.error('Image Export failed:', error);
+      alert("Export failed. Make sure html-to-image is properly loaded.");
+      reject(error);
+    });
+  });
+}
+
+    document.getElementById('cardDate').innerText = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    
+    // Initial Render
+    renderActiveLineup();
+    updateDashboard();
+
+  </script>
+</body>
+</html>
